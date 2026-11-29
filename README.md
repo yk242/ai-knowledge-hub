@@ -14,7 +14,7 @@ Markdown の技術メモや議事録を管理し、生成 AI による自動要�
 - [x] 開発・品質チェック基盤（`uv` / `ruff` / `pyright` / `pytest`）
 - [x] ドキュメント管理 REST API（インメモリ CRUD・タグ検索・ページネーション・Pydantic バリデーション）
 - [x] 自動テスト（`pytest` + `TestClient`）
-- [ ] レイヤード設計への分割・DI（`Protocol` + `Depends`）・例外ハンドリング分離
+- [x] レイヤード設計への分割・DI（`Protocol` + `Depends`）・例外ハンドリング分離
 - [ ] PostgreSQL + SQLAlchemy 2.0 + Alembic による永続化
 - [ ] JWT 認証・認可・設定管理・構造化ログ
 - [ ] 生成 AI 連携（自動要約・タグ抽出・`pgvector` RAG・SSE ストリーミング）

@@ -6,18 +6,20 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from practice.main import app, documents
-
-
-@pytest.fixture(autouse=True)
-def clear_documents() -> None:
-    documents.clear()
+from practice.dependencies import get_document_repository
+from practice.main import app
+from practice.repositories.document import InMemoryDocumentRepository
 
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    with TestClient(app) as client:
-        yield client
+    repo = InMemoryDocumentRepository()
+    app.dependency_overrides[get_document_repository] = lambda: repo
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        app.dependency_overrides.clear()
 
 
 def test_health(client: TestClient) -> None:
@@ -43,11 +45,11 @@ def test_create_document(client: TestClient) -> None:
 
 def test_get_document(client: TestClient) -> None:
     data = _create_document(client)
-    doc_id = data["id"]
-    response = client.get(f"/api/v1/documents/{doc_id}")
+    document_id = data["id"]
+    response = client.get(f"/api/v1/documents/{document_id}")
     assert response.status_code == 200
     data = response.json()
-    assert data["id"] == doc_id
+    assert data["id"] == document_id
     assert data["title"] == "Test doc"
     assert data["content"] == "This is test doc"
     assert data["tags"] == ["test"]
@@ -79,9 +81,11 @@ def test_search_documents(client: TestClient) -> None:
 
 def test_update_document(client: TestClient) -> None:
     data = _create_document(client)
-    doc_id = data["id"]
+    document_id = data["id"]
     created_at = data["created_at"]
-    response = client.patch(f"/api/v1/documents/{doc_id}", json={"title": "New doc"})
+    response = client.patch(
+        f"/api/v1/documents/{document_id}", json={"title": "New doc"}
+    )
     assert response.status_code == 200
     updated = response.json()
     assert updated["title"] == "New doc"
@@ -92,7 +96,7 @@ def test_update_document(client: TestClient) -> None:
         created_at
     )
 
-    response = client.patch(f"/api/v1/documents/{doc_id}", json={"tags": []})
+    response = client.patch(f"/api/v1/documents/{document_id}", json={"tags": []})
     assert response.status_code == 200
     updated = response.json()
     assert updated["tags"] == []
@@ -100,10 +104,10 @@ def test_update_document(client: TestClient) -> None:
 
 def test_delete_document(client: TestClient) -> None:
     data = _create_document(client)
-    doc_id = data["id"]
-    response = client.delete(f"/api/v1/documents/{doc_id}")
+    document_id = data["id"]
+    response = client.delete(f"/api/v1/documents/{document_id}")
     assert response.status_code == 204
-    response = client.get(f"/api/v1/documents/{doc_id}")
+    response = client.get(f"/api/v1/documents/{document_id}")
     assert response.status_code == 404
 
 
@@ -187,9 +191,9 @@ def test_update_document_validation_error(
     client: TestClient, payload: dict[str, object]
 ) -> None:
     data = _create_document(client)
-    doc_id = data["id"]
+    document_id = data["id"]
 
-    response = client.patch(f"/api/v1/documents/{doc_id}", json=payload)
+    response = client.patch(f"/api/v1/documents/{document_id}", json=payload)
     assert response.status_code == 422
 
 
