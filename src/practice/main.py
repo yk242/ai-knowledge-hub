@@ -1,10 +1,21 @@
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from practice.db.session import engine
 from practice.exceptions import DocumentNotFoundError
 from practice.routers.documents import router as documents_router
 
-app = FastAPI(title="AI Knowledge Hub")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    yield
+    await engine.dispose()
+
+
+app = FastAPI(title="AI Knowledge Hub", lifespan=lifespan)
 
 
 @app.exception_handler(DocumentNotFoundError)

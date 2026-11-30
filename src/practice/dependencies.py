@@ -1,18 +1,18 @@
 from typing import Annotated
 
 from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from practice.repositories.document import (
-    DocumentRepository,
-    InMemoryDocumentRepository,
-)
+from practice.db.session import get_db_session
+from practice.repositories.document import DocumentRepository
+from practice.repositories.sqlalchemy_document import SqlAlchemyDocumentRepository
 from practice.services.document import DocumentService
 
-_document_repository = InMemoryDocumentRepository()
 
-
-def get_document_repository() -> DocumentRepository:
-    return _document_repository
+def get_document_repository(
+    session: Annotated[AsyncSession, Depends(get_db_session)],
+) -> DocumentRepository:
+    return SqlAlchemyDocumentRepository(session)
 
 
 def get_document_service(
